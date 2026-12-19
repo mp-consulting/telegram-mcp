@@ -1,0 +1,48 @@
+{
+  "$schema": "https://raw.githubusercontent.com/anthropics/mcpb/main/dist/mcpb-manifest-v0.3.schema.json",
+  "manifest_version": "0.3",
+  "name": "telegram-mcp",
+  "display_name": "Telegram",
+  "version": "__VERSION__",
+  "description": "Read, search and answer your Telegram chats from this Mac, signed in like Telegram Desktop. You approve what gets sent.",
+  "long_description": "Telegram MCP signs this Mac in to your Telegram account as one more device, the way Telegram Desktop does (its own MTProto client, written in Swift), and keeps a copy of your chats on the Mac. Claude reads and searches that copy in milliseconds, and sends messages, files and reactions through the connection. By default every send waits for your OK in the Telegram MCP menu bar app, which also shows the code to scan with your phone. Telegram asks each app for an API id from my.telegram.org, which you enter once in the app. This is an unofficial client: Telegram may restrict accounts that look automated.",
+  "author": {
+    "name": "Mickael Palma",
+    "url": "https://github.com/mp-consulting"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mp-consulting/telegram-mcp"
+  },
+  "homepage": "https://github.com/mp-consulting/telegram-mcp",
+  "documentation": "https://github.com/mp-consulting/telegram-mcp#readme",
+  "support": "https://github.com/mp-consulting/telegram-mcp/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/telegram-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/telegram-mcp",
+      "args": [],
+      "env": {
+        "TELEGRAM_MCP_READ_ONLY": "${user_config.read_only}",
+        "TELEGRAM_MCP_COMMIT": "__COMMIT__.mcpb"
+      }
+    }
+  },
+  "tools": __TOOLS__,
+  "keywords": ["telegram", "messaging", "chat", "macos", "productivity"],
+  "license": "MIT",
+  "compatibility": {
+    "platforms": ["darwin"]
+  },
+  "user_config": {
+    "read_only": {
+      "type": "boolean",
+      "title": "Read-only",
+      "description": "Only reading tools: no sending, reacting, editing, deleting or marking as read.",
+      "default": false,
+      "required": false
+    }
+  }
+}
