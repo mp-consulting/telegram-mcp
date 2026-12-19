@@ -68,8 +68,14 @@ extension AgentModel {
 
     /// The Telegram tab's footer: what is stored on this Mac.
     var footerLine: String {
-        guard totalMessages > 0 else { return anyLinked ? "waiting for the phone's history" : "nothing stored yet" }
-        return "\(totalMessages.formatted()) messages in \(totalChats.formatted()) chats on this Mac"
+        guard totalMessages > 0 else { return storedLine }
+        return storedLine + " on this Mac"
+    }
+
+    /// What is stored, without where: the Accounts tab already says "Stored on this Mac".
+    var storedLine: String {
+        guard totalMessages > 0 else { return anyLinked ? "copying recent chats" : "nothing stored yet" }
+        return "\(totalMessages.formatted()) messages in \(totalChats.formatted()) chats"
     }
 
     var updaterLine: String {
@@ -175,7 +181,7 @@ extension AgentModel {
     var claudeAppDetail: String {
         switch clientStatus[.claudeDesktop] ?? .notInstalled {
         case .installed:
-            return claudeAppNeedsRestart ? "Added. Restart Claude to load it." : "Server connected · skills: switch below to Claude app"
+            return claudeAppNeedsRestart ? "Added. Restart Claude to load it." : "Server connected · for skills, pick Claude app below"
         case .otherCommand: return "Uses another Telegram server; connect to switch"
         case .notInstalled:
             if claudeAppNeedsRestart { return "Removed. Restart Claude to unload the local server." }

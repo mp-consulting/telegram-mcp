@@ -833,7 +833,7 @@ struct SettingsView: View {
     /// One tab per subject, so no tab needs scrolling to find a setting.
     enum Tab: String, CaseIterable, Identifiable {
         case app = "App"
-        case numbers = "Numbers"
+        case numbers = "Accounts"
         case claude = "Claude"
         case sending = "Sending"
         case remote = "Remote"
@@ -908,7 +908,7 @@ struct SettingsView: View {
                         // The ways out sit one step away, and each asks first.
                         Menu {
                             if link.isLinked { Button("Sign Out…") { unlinking = account } }
-                            Button(account.id == Accounts.defaultID ? "Unlink and Erase Chats…" : "Remove This Number…", role: .destructive) {
+                            Button(account.id == Accounts.defaultID ? "Unlink and Erase Chats…" : "Remove This Account…", role: .destructive) {
                                 erasing = account
                             }
                         } label: {
@@ -930,7 +930,7 @@ struct SettingsView: View {
                 } message: { _ in
                     Text("New messages stop arriving here. The chats already on this Mac stay; signing in again needs your phone.")
                 }
-            LabeledContent("On this Mac") { Text(model.footerLine).foregroundStyle(.secondary) }
+            LabeledContent("Stored on this Mac") { Text(model.storedLine).foregroundStyle(.secondary) }
             // One dialog for the section (on the rows it would be installed once per number).
                 .confirmationDialog(
                 "Erase the chats of \(erasing?.label ?? "") stored on this Mac?", isPresented: Binding(get: { erasing != nil }, set: { if !$0 { erasing = nil } }),
@@ -962,7 +962,7 @@ struct SettingsView: View {
     /// What Claude may send and change, and which folders files go to and come from.
     @ViewBuilder private var sendingSections: some View {
         Section("Sending") {
-            Picker("When asked to send", selection: $model.settings.sendPolicy) {
+            Picker("When Claude sends", selection: $model.settings.sendPolicy) {
                 Text("Ask me first").tag(SendPolicy.confirm)
                 Text("Send right away").tag(SendPolicy.allow)
                 Text("Never send").tag(SendPolicy.never)
@@ -1179,7 +1179,7 @@ struct APIKeyRows: View {
         VStack(alignment: .leading, spacing: 6) {
             Row(
                 systemImage: "key", iconColor: .accentColor, title: "Get an API id from Telegram",
-                detail: "Telegram asks each app for its own. Sign in at my.telegram.org › API development tools, create an app (any name), then copy its api_id and api_hash here.")
+                detail: "Telegram asks each app for its own: create one (any name) at my.telegram.org › API development tools, then paste its api_id and api_hash below.")
             {
                 Link("Open", destination: URL(string: "https://my.telegram.org/apps")!).controlSize(.small)
             }
