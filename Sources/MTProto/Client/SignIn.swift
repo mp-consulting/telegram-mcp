@@ -15,6 +15,8 @@ extension Client {
         /// `app` (in Telegram on another device), `sms`, `call`, `flashCall`, `email`…
         public var kind: String
         public var length: Int?
+        /// Set when Telegram signed in straight away (`auth.sentCodeSuccess`).
+        public var user: TLObject? = nil
     }
 
     /// Asks for a QR login token, or finishes the QR sign-in once the phone has accepted it (call again on
@@ -63,8 +65,8 @@ extension Client {
                 ]))
         guard let sent = answer.object, let hash = sent.string("phone_code_hash") else {
             if answer.object?.name == "auth.sentCodeSuccess", let authorization = answer.object?.object("authorization") {
-                _ = try finish(authorization)
-                return SentCode(phoneCodeHash: "", kind: "signedIn", length: nil)
+                let user = try finish(authorization)
+                return SentCode(phoneCodeHash: "", kind: "signedIn", length: nil, user: user)
             }
             throw TLError("unreadable sent code")
         }

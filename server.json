@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.mp-consulting/telegram-mcp",
   "title": "Telegram",
-  "description": "Read, search and answer Telegram chats from a Mac signed in to your account; you approve what is sent",
+  "description": "Read, search and answer your Telegram chats from your Mac; you approve what is sent",
   "repository": {
     "url": "https://github.com/mp-consulting/telegram-mcp",
     "source": "github"
