@@ -356,7 +356,8 @@ extension LinkDaemon {
         let client = try requireConnection()
         if Peer(chat)?.kind == .channel {
             guard revoke else { throw RequestError("In a channel or a supergroup a message can only be deleted for everyone.") }
-            affected(try await client.invoke(TLObject("channels.deleteMessages", ["channel": try inputChannel(chat).value, "id": .vector(ids.map { .int($0) })])))
+            // The answer carries the channel's own pts, not the common box's: it must not move the common box.
+            _ = try await client.invoke(TLObject("channels.deleteMessages", ["channel": try inputChannel(chat).value, "id": .vector(ids.map { .int($0) })]))
         } else {
             var fields: [String: TLValue] = ["id": .vector(ids.map { .int($0) })]
             if revoke { fields["revoke"] = true }

@@ -45,7 +45,7 @@ public struct DaemonMessenger: Messenger {
         #endif
         do {
             // A large file takes a while to upload; the daemon goes on either way.
-            return try client.call(method, params, timeout: method == "send_file" ? 1800 : 120)
+            return try client.call(method, params, timeout: ["send_file", "download", "media_text", "profile"].contains(method) ? 1800 : 120)
         } catch let error as DaemonError {
             #if os(macOS)
             throw ToolError(error.description)
@@ -145,7 +145,7 @@ public final class TelegramToolbox: @unchecked Sendable {
         guard !trimmed.isEmpty else { throw ToolError("chat is empty") }
         if let peer = Peer(trimmed) { return peer.description }
         for prefix in ["https://t.me/", "http://t.me/", "t.me/", "https://telegram.me/", "tg://resolve?domain="] where trimmed.lowercased().hasPrefix(prefix) {
-            let name = trimmed.dropFirst(prefix.count).prefix { $0 != "/" && $0 != "?" }
+            let name = trimmed.dropFirst(prefix.count).prefix { $0 != "/" && $0 != "?" && $0 != "&" }
             guard !name.isEmpty, !name.hasPrefix("+"), name != "joinchat" else { break }
             trimmed = "@" + name
         }

@@ -113,7 +113,12 @@ public actor LinkDaemon {
             state = .connected
             detail = nil
             connectedSince = Date()
-            try await catchUp()
+            do { try await catchUp() } catch let error as RPCError where Self.isSignedOut(error) {
+                throw error
+            } catch {
+                // Connected all the same: updates keep coming, and the next reconnect or refresh catches up.
+                log("catching up failed: \(error)")
+            }
         } catch let error as RPCError where Self.isSignedOut(error) {
             await lostSession(error)
         } catch {
@@ -127,13 +132,14 @@ public actor LinkDaemon {
     }
 
     static func isSignedOut(_ error: RPCError) -> Bool {
-        ["AUTH_KEY_UNREGISTERED", "SESSION_REVOKED", "SESSION_EXPIRED", "USER_DEACTIVATED", "USER_DEACTIVATED_BAN", "AUTH_KEY_PERM_EMPTY"].contains(error.message)
+        ["AUTH_KEY_UNREGISTERED", "SESSION_REVOKED", "SESSION_EXPIRED", "USER_DEACTIVATED", "USER_DEACTIVATED_BAN", "AUTH_KEY_PERM_EMPTY", "AUTH_KEY_DUPLICATED"].contains(error.message)
     }
 
     private func lostSession(_ error: RPCError) async {
         log("signed out by Telegram: \(error.message)")
         state = error.message.hasPrefix("USER_DEACTIVATED") ? .refused : .unlinked
         detail = error.message.hasPrefix("USER_DEACTIVATED") ? "Telegram deactivated this account." : "This session was ended (signed out on another device?)."
+        stopWork()
         await client?.disconnect()
         client = nil
         session.erase()
@@ -217,7 +223,7 @@ public actor LinkDaemon {
         var offsetID: Int32 = 0
         var offsetPeer = TLObject("inputPeerEmpty")
         var seen = 0
-        var tops: [(address: String, top: Int)] = []
+        var tops: [(address: String, top: Int, stored: Int)] = []
         let limit = first ? Self.dialogLimit : 100
         while seen < limit {
             guard
@@ -233,7 +239,8 @@ public actor LinkDaemon {
             // The top messages first: tops below are compared with what was stored before this page.
             for dialog in page.objects("dialogs") where dialog.name == "dialog" {
                 guard let address = Ingest.address(dialog.object("peer")), let top = dialog.int("top_message") else { continue }
-                tops.append((address, Int(try chats.write { try $0.lastMessageID(chat: address) }) < top ? Int(top) : 0))
+                let stored = Int(try chats.write { try $0.lastMessageID(chat: address) })
+                tops.append((address, stored < top ? Int(top) : 0, stored))
             }
             try ingest.dialogs(page)
             let dialogs = page.objects("dialogs")
@@ -248,9 +255,8 @@ public actor LinkDaemon {
             offsetPeer = peer
         }
         var fetched = 0
-        for (address, top) in tops where top > 0 {
-            let stored = try chats.write { try $0.lastMessageID(chat: address) }
-            // Only the dialog's top message is stored yet: fetch the ones before it.
+        for (address, top, stored) in tops where top > 0 {
+            // `stored` was read before the dialogs page stored each top message: fetch everything after it.
             try await history(address, after: first ? 0 : stored, limit: first ? Self.historyPerChat : 100)
             fetched += 1
             try? await Task.sleep(nanoseconds: 300_000_000)
@@ -480,7 +486,10 @@ public actor LinkDaemon {
         let digits = phone.filter(\.isNumber)
         guard digits.count >= 7 else { throw RequestError("Give the phone number with its country code (+33…).") }
         let sent = try await client.sendCode(phone: "+" + digits)
-        if sent.kind == "signedIn" { return }
+        if sent.kind == "signedIn" {
+            if let user = sent.user { try await finishSignIn(user) }
+            return
+        }
         qrTask?.cancel()
         qr = nil
         pendingPhone = ("+" + digits, sent.phoneCodeHash, sent.kind)
@@ -516,7 +525,18 @@ public actor LinkDaemon {
         }
     }
 
+    /// Stops what runs for the session being ended, so none of it writes to the stores after they are erased.
+    private func stopWork() {
+        syncTask?.cancel()
+        syncTask = nil
+        reconnectTask?.cancel()
+        reconnectTask = nil
+        qrTask?.cancel()
+        qrTask = nil
+    }
+
     func signOut(erase: Bool) async throws {
+        stopWork()
         if let client { try? await client.logOut() }
         await client?.disconnect()
         client = nil
@@ -541,6 +561,7 @@ public actor LinkDaemon {
         do {
             return encode(["ok": true, "result": try await dispatch(method, params)])
         } catch let error as RPCError {
+            if Self.isSignedOut(error), state == .connected || state == .connecting { await lostSession(error) }
             return encode(["ok": false, "error": Self.explain(error)])
         } catch {
             return encode(["ok": false, "error": String(describing: error)])
