@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1 (2026-12-19)
+
+- Messages that arrived while the app was offline are fetched after a reconnect.
+- A failed step in the chat sync no longer leaves the account stuck on "connecting".
+- Signing out from another device is noticed at once; signing out stops the sync first.
+- Big attachments no longer time out after 120 s when saved or read.
+- `tg://resolve?domain=…&post=…` links resolve.
+- A new app icon, and the app's wording is Telegram's: "Accounts" instead of "Numbers", one name for the send setting.
+- Test servers: `TELEGRAM_MCP_TEST_SERVERS=1`.
+- Listed in the MCP registry (the description was too long).
+
 ## 0.1.0 (2026-12-19)
 
 First version, built like WhatsApp MCP:
