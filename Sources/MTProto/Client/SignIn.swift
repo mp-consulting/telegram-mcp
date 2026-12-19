@@ -80,7 +80,17 @@ extension Client {
                 "auth.signIn", ["phone_number": .string(phone), "phone_code_hash": .string(phoneCodeHash), "phone_code": .string(code)]))
         guard let authorization = answer.object else { throw TLError("unreadable authorization") }
         if authorization.name == "auth.authorizationSignUpRequired" {
-            throw RPCError(code: 400, message: "SIGN_UP_REQUIRED")
+            // Test servers start with no accounts: make one there, never on production.
+            guard state.testServers else { throw RPCError(code: 400, message: "SIGN_UP_REQUIRED") }
+            let made = try await invoke(
+                TLObject(
+                    "auth.signUp",
+                    [
+                        "phone_number": .string(phone), "phone_code_hash": .string(phoneCodeHash), "first_name": .string("Test"),
+                        "last_name": .string("Account"),
+                    ]))
+            guard let signedUp = made.object else { throw TLError("unreadable authorization") }
+            return try finish(signedUp)
         }
         return try finish(authorization)
     }
