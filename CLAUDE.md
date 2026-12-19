@@ -33,6 +33,7 @@ swift Scripts/make-icon.swift Resources
 
 TELEGRAM_MCP_SUPPORT_DIR=<empty dir> telegram-mcp demo    # demo chats; then `call <tool>` against them
 "Telegram MCP.app/Contents/MacOS/Telegram MCP" --snapshot <dir>   # the panel, settings tabs and approvals as PNG
+# README pictures (docs/images): `demo` into an empty dir, then --snapshot <dir> --demo with that TELEGRAM_MCP_SUPPORT_DIR
 ```
 
 On Linux, `swift test` also tries to build the menu bar app: build and test the other targets one by one

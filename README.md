@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/icon.png" width="128" height="128" alt="Telegram MCP icon"></p>
+
 <h1 align="center">Telegram MCP</h1>
 
 An [MCP](https://modelcontextprotocol.io) server that lets Claude read, search and answer your Telegram chats from
@@ -8,6 +10,15 @@ client: no TDLib, no bot, no other runtime.
 > This is an unofficial client. It signs in to your account the way Telegram Desktop does, with an API id of your
 > own. Telegram allows that, but it can restrict accounts that look automated: do not use it for bulk or scheduled
 > messaging. Not affiliated with Telegram.
+
+<p align="center">
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/tab-telegram-light.png"><img src="docs/images/tab-telegram.png" width="300" alt="The menu bar panel: sign-in status and what Claude asked for"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/tab-claude-light.png"><img src="docs/images/tab-claude.png" width="300" alt="The Claude tab: connections and skills"></picture>
+</p>
+<p align="center">
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/approval-samples-light.png"><img src="docs/images/approval-samples.png" width="340" alt="Approvals: each request says what it will do"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/settings-sending-light.png"><img src="docs/images/settings-sending.png" width="400" alt="Settings: what Claude may send and change"></picture>
+</p>
 
 ## How it works
 
