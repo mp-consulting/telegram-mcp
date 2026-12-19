@@ -1,5 +1,5 @@
-// Renders the app icon: a glassy squircle (same family as Panes) holding two chat bubbles with a
-// spark for the AI link. Drawn shapes in its own colours: it must never look like Telegram's own icon.
+// Renders the app icon: a glassy squircle (same family as Panes and WhatsApp MCP) holding a chat
+// cloud with a spark for the AI link. Drawn shapes in its own colours: it must never look like Telegram's own icon.
 // Usage: swift Scripts/make-icon.swift <output folder>   (writes AppIcon.icns)
 import AppKit
 
@@ -8,8 +8,25 @@ let output = URL(fileURLWithPath: folder).appending(path: "AppIcon.icns")
 let iconset = FileManager.default.temporaryDirectory.appending(path: "TelegramMCP-\(UUID().uuidString).iconset")
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
 
-let indigo = NSColor(srgbRed: 0.10, green: 0.42, blue: 0.62, alpha: 1)
-let violet = NSColor(srgbRed: 0.20, green: 0.74, blue: 0.66, alpha: 1)
+// Sky to deep blue: its own family colour, not Telegram's brand blue.
+let indigo = NSColor(srgbRed: 0.16, green: 0.30, blue: 0.78, alpha: 1)
+let violet = NSColor(srgbRed: 0.33, green: 0.72, blue: 0.96, alpha: 1)
+
+/// A cloud with a speech tail at the bottom left: chats kept in the cloud, read by Claude.
+func cloud(in frame: NSRect) -> NSBezierPath {
+    let w = frame.width, h = frame.height
+    let path = NSBezierPath(roundedRect: NSRect(x: frame.minX, y: frame.minY, width: w, height: h * 0.56), xRadius: h * 0.28, yRadius: h * 0.28)
+    path.append(NSBezierPath(ovalIn: NSRect(x: frame.minX + w * 0.12, y: frame.minY + h * 0.18, width: w * 0.40, height: w * 0.40)))
+    path.append(NSBezierPath(ovalIn: NSRect(x: frame.minX + w * 0.36, y: frame.minY + h * 0.22, width: w * 0.52, height: w * 0.52)))
+    let tail = NSBezierPath()
+    tail.move(to: NSPoint(x: frame.minX + w * 0.14, y: frame.minY + h * 0.04))
+    tail.line(to: NSPoint(x: frame.minX + w * 0.06, y: frame.minY - h * 0.16))
+    tail.line(to: NSPoint(x: frame.minX + w * 0.34, y: frame.minY + h * 0.02))
+    tail.close()
+    path.append(tail)
+    path.windingRule = .nonZero
+    return path
+}
 
 /// A four-point star centred on `center`.
 func spark(center: NSPoint, radius: CGFloat) -> NSBezierPath {
@@ -42,30 +59,23 @@ func render(_ pixels: Int) -> Data {
                                xRadius: body.width * 0.21, yRadius: body.width * 0.21), angle: -90)
 
     let w = body.width
-    // A second, translucent bubble behind: a conversation.
-    let backBubble = NSRect(x: body.midX - w * 0.06, y: body.minY + w * 0.42, width: w * 0.40, height: w * 0.30)
+    // A second, translucent cloud behind: the conversation.
     NSColor.white.withAlphaComponent(0.28).setFill()
-    NSBezierPath(roundedRect: backBubble, xRadius: w * 0.11, yRadius: w * 0.11).fill()
-    // The bubble in front, with its tail at the bottom left.
-    let front = NSRect(x: body.midX - w * 0.33, y: body.minY + w * 0.24, width: w * 0.58, height: w * 0.40)
-    let bubble = NSBezierPath(roundedRect: front, xRadius: w * 0.13, yRadius: w * 0.13)
-    let tail = NSBezierPath()
-    tail.move(to: NSPoint(x: front.minX + w * 0.10, y: front.minY + w * 0.02))
-    tail.line(to: NSPoint(x: front.minX + w * 0.03, y: front.minY - w * 0.09))
-    tail.line(to: NSPoint(x: front.minX + w * 0.24, y: front.minY + w * 0.02))
-    tail.close()
+    cloud(in: NSRect(x: body.minX + w * 0.30, y: body.minY + w * 0.40, width: w * 0.50, height: w * 0.34)).fill()
+    // The cloud in front.
+    let front = NSRect(x: body.minX + w * 0.15, y: body.minY + w * 0.24, width: w * 0.62, height: w * 0.42)
     NSColor.white.withAlphaComponent(0.96).setFill()
-    bubble.fill()
-    tail.fill()
+    cloud(in: front).fill()
     // Three dots: someone is writing.
     indigo.withAlphaComponent(0.6).setFill()
     for step in -1...1 {
-        let r = w * 0.036
-        NSBezierPath(ovalIn: NSRect(x: front.midX + CGFloat(step) * w * 0.13 - r, y: front.midY - r, width: r * 2, height: r * 2)).fill()
+        let r = w * 0.034
+        let mid = NSPoint(x: front.midX + w * 0.01, y: front.minY + front.height * 0.30)
+        NSBezierPath(ovalIn: NSRect(x: mid.x + CGFloat(step) * w * 0.12 - r, y: mid.y - r, width: r * 2, height: r * 2)).fill()
     }
 
     // The spark, top right, with a soft glow.
-    let center = NSPoint(x: front.maxX - w * 0.06, y: front.maxY + w * 0.10)
+    let center = NSPoint(x: front.maxX - w * 0.02, y: front.maxY + w * 0.12)
     NSGraphicsContext.current?.saveGraphicsState()
     let glow = NSShadow()
     glow.shadowColor = NSColor.white.withAlphaComponent(0.8)
