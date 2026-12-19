@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+First version, built like WhatsApp MCP:
+
+- Its own MTProto 2.0 client in Swift (`MTProto`): TL schema of layer 236, auth key exchange, encrypted sessions,
+  data centre migrations, sign-in by QR code or phone code, two-step verification, file upload and download.
+- A daemon that signs in as one more device, copies recent chats (capped, so a new sign-in looks like a client
+  opening), follows updates live and catches up on gaps.
+- 38 tools: reading, searching and overviews from the local copy; sending messages, files, locations, polls and
+  contact cards after the user's OK; reactions, edits, deletions, pins; muting, pinning, archiving, clearing and
+  deleting chats; creating and managing groups; invitation links; profiles; `extract_text` on the Mac.
+- The menu bar app: API id setup, sign-in (QR, phone code, cloud password), approvals, Claude setup, skills,
+  settings, remote access for claude.ai.
+- Thirteen Claude skills.

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.mp-consulting/telegram-mcp",
+  "title": "Telegram",
+  "description": "Read, search and answer Telegram chats from a Mac signed in to your account; you approve what is sent",
+  "repository": {
+    "url": "https://github.com/mp-consulting/telegram-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/mp-consulting/telegram-mcp",
+  "version": "__VERSION__",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/mp-consulting/telegram-mcp/releases/download/v__VERSION__/TelegramMCP-__VERSION__.mcpb",
+      "version": "__VERSION__",
+      "fileSha256": "__SHA256__",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

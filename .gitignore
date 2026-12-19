@@ -1,0 +1,37 @@
+# Build output
+.build/
+.swiftpm/
+build/
+dist/
+*.xcodeproj
+xcuserdata/
+DerivedData/
+*.dmg
+*.mcpb
+
+# macOS
+.DS_Store
+
+# Signing material: goes into GitHub secrets, never into the repository
+*.p12
+*.p8
+*.cer
+*.pem
+*.base64
+.env
+.env.*
+
+# Local data: chats, keys and logs belong in Application Support, not here
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sock
+daemon.log
+accounts.json
+media/
+
+# Claude Code and design tooling
+.claude/worktrees/
+.claude/settings.local.json
+.impeccable/
+_ref/
