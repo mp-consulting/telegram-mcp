@@ -10,7 +10,7 @@ automated.
 
 | Target | What it is |
 |---|---|
-| `MTProto` | The protocol, portable (swift-crypto, CommonCrypto on macOS, zlib): `TL/` (the schema as text, parsed at start; dynamic `TLObject` values; encoder and decoder with flags), `Crypto/` (AES-256-IGE, SHA, PBKDF2, `BigUInt` with Montgomery powers, RSA with the server keys, gzip), `Network/` (intermediate TCP transport, auth key exchange, `Session`: message ids, salts, acks, containers, resends), `Client/` (data centres, migrations, `initConnection`, sign-in by QR or code, 2FA SRP, file upload and download) |
+| `MTProto` | The protocol, portable (swift-crypto 5, CommonCrypto on macOS, zlib): `TL/` (the schema as text, parsed at start; dynamic `TLObject` values; encoder and decoder with flags), `Crypto/` (AES-256-IGE, SHA, PBKDF2, `BigUInt` with Montgomery powers, RSA with the server keys, gzip), `Network/` (intermediate TCP transport, auth key exchange, `Session`: message ids, salts, acks, containers, resends), `Client/` (data centres, migrations, `initConnection`, sign-in by QR or code, 2FA SRP, file upload and download) |
 | `TelegramStore` | Portable read side: `ChatStore` (SQLite, FTS5; schema in `ChatStore.swift`, queries in `ChatStore+Read.swift`), `Peer` addresses, `StorePaths`, `TelegramAPI` (the app's API id and hash), `DaemonClient` (the IPC client), `KeychainSecret` |
 | `TelegramLink` | The daemon, portable: `SessionStore` (auth keys, update state, access hashes, polls), `Ingest` (TL users, chats, messages and updates → store rows), `LinkDaemon` (states, sign-in, sync, IPC methods), `Actions` (every send and change), `IPCServer`, `MediaText` and `QRCode` (macOS) |
 | `TelegramMCPKit` | MCP tools (`Tools+*.swift`), `TelegramToolbox` (chat resolution, send policy, `Messenger`), settings, approvals, activity log, path guard, skills, client installer, updates; `Remote/`: the HTTP server for claude.ai; docs/remote.md |
@@ -33,6 +33,7 @@ swift Scripts/make-icon.swift Resources
 
 TELEGRAM_MCP_SUPPORT_DIR=<empty dir> telegram-mcp demo    # demo chats; then `call <tool>` against them
 "Telegram MCP.app/Contents/MacOS/Telegram MCP" --snapshot <dir>   # the panel, settings tabs and approvals as PNG
+# README pictures (docs/images): `demo` into an empty dir, then --snapshot <dir> --demo with that TELEGRAM_MCP_SUPPORT_DIR
 ```
 
 On Linux, `swift test` also tries to build the menu bar app: build and test the other targets one by one
@@ -63,8 +64,8 @@ On Linux, `swift test` also tries to build the menu bar app: build and test the 
 
 ## Rules
 
-- The server also builds on Linux with demo data: the `Dockerfile` is what Glama runs to read the tools. The menu bar
-  app is macOS only; fence Apple-only code (AppKit, CoreImage, Vision, Speech, PDFKit, Security) with `#if os(macOS)` /
+- The server also builds on Linux with demo data: the `Dockerfile` is what Glama runs to read the tools. `MTProto` and
+  `TelegramLink` build there too (swift-crypto, CZlib); the menu bar app is macOS only; fence Apple-only code (AppKit, CoreImage, Vision, Speech, PDFKit, Security) with `#if os(macOS)` /
   `canImport`. CI's `linux` job builds the image and lists the tools.
 - **Never touch a real account in tests.** Tests run on `TelegramFixtures`, in-memory stores and the fake server in
   `Tests/MTProtoTests/FakeServer.swift`; live checks are opt-in (`TELEGRAM_MCP_LIVE=1`). Logs (`daemon.log`) print
@@ -79,7 +80,8 @@ On Linux, `swift test` also tries to build the menu bar app: build and test the 
 - Skills may only mention tools and parameters that exist (`SkillTests.skillsOnlyReferenceRealTools`).
 - **Conventional Commits.** Commit subjects and pull request titles are `type(scope): summary` in the imperative,
   lower case, no full stop, at most 72 characters. Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`,
-  `ci`, `chore`. Scopes: `protocol`, `store`, `daemon`, `tools`, `app`, `skills`, `remote`, `release`.
+  `ci`, `chore`. The scope is optional and names the area (`protocol`, `store`, `daemon`, `tools`, `app`, `skills`,
+  `remote`, `release`). A breaking change gets `!` after the type or scope and a `BREAKING CHANGE:` footer.
 - **No Claude attribution in git.** Commit messages and pull request descriptions carry no `Co-Authored-By: Claude`
   trailer and no "Generated with Claude Code" line.
 - **Keychain secrets** (`KeychainSecret`: approval signing key) live in the data protection Keychain under the access
@@ -110,7 +112,9 @@ On Linux, `swift test` also tries to build the menu bar app: build and test the 
   message and try once more. CDN redirects are not supported yet.
 - Polls: `pollAnswer.option` bytes are the option's index; results come as counts (`polls.counts`), voters only for
   public polls.
-- **Not checked live yet**: everything past the fake server. Sign-in, sync, sending and every action need a run
+- **Checked so far** (2026-12-19): the key exchange, encrypted calls, salts, containers, errors and updates against
+  the fake server; CI builds the menu bar app (macOS 26) and the Linux image. **Not checked live yet**: everything past
+  the fake server. Sign-in, sync, sending and every action need a run
   against Telegram's test servers (`SessionState.testServers`) and then a real account.
 
 ## Releases
