@@ -69,7 +69,9 @@ public actor LinkDaemon {
             throw RequestError("Telegram MCP needs an API id and hash: get them at my.telegram.org › API development tools, then enter them in the app's settings.")
         }
         let session = self.session
-        let made = Client(identity: identity, state: session.state ?? SessionState(), onStateChange: { session.state = $0 })
+        // TELEGRAM_MCP_TEST_SERVERS=1 signs a new session in to Telegram's test data centres (use its own data folder).
+        let fresh = SessionState(testServers: ProcessInfo.processInfo.environment["TELEGRAM_MCP_TEST_SERVERS"] == "1")
+        let made = Client(identity: identity, state: session.state ?? fresh, onStateChange: { session.state = $0 })
         client = made
         let (stream, continuation) = AsyncStream.makeStream(of: TLObject.self)
         updatesContinuation = continuation
