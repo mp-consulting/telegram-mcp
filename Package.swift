@@ -13,7 +13,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "0.12.1"),
         .package(url: "https://github.com/apple/swift-log.git", from: "1.16.1"),  // the SDK's own; for `Transport`
-        .package(url: "https://github.com/apple/swift-crypto.git", from: "3.15.0"),  // CryptoKit on macOS, BoringSSL on Linux
+        .package(url: "https://github.com/apple/swift-crypto.git", from: "5.3.0"),  // CryptoKit on macOS, BoringSSL on Linux
         .package(url: "https://github.com/mp-consulting/menubar-kit.git", from: "0.3.2"),
     ],
     targets: [
