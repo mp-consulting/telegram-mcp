@@ -5,7 +5,7 @@ import TelegramStore
 public enum TelegramMCPVersion {
     /// The app bundle's version when running from "Telegram MCP.app" (stamped at release), else the source version.
     public static let current = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String)
-        .flatMap { $0.hasPrefix("__") ? nil : $0 } ?? "0.1.1"
+        .flatMap { $0.hasPrefix("__") ? nil : $0 } ?? "0.1.2"
 
     /// The commit this build was made from: stamped by `Scripts/build-app.sh` in the bundle (`TelegramMCPCommit`), and
     /// passed by the Claude extension's manifest (`TELEGRAM_MCP_COMMIT`); nil for a plain `swift build`.
