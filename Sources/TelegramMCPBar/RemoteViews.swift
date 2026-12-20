@@ -25,7 +25,7 @@ struct RemoteSection: View {
         }
         if model.settings.remoteAccess {
             Section {
-                TextField("Public address", text: $model.settings.remoteAddress, prompt: Text(verbatim: "https://mcp.example.com/me/telegram"))
+                PublicAddressField(address: $model.settings.remoteAddress)
                 TextField("Port", value: $model.settings.remotePort, format: .number.grouping(.never))
                 Picker("Listen on", selection: $model.settings.remoteListen) {
                     Text("Every network (tunnel on another machine)").tag("")
@@ -151,12 +151,41 @@ struct RemoteSection: View {
     }
 }
 
+/// The public address, applied on Return or when the field loses focus: every change restarts the server, so a
+/// change per keystroke would take it down while claude.ai is connecting.
+struct PublicAddressField: View {
+    @Binding var address: String
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            TextField("Public address", text: $draft, prompt: Text(verbatim: "https://mcp.example.com/me/telegram"))
+                .focused($focused)
+                .onSubmit(apply)
+                .onChange(of: focused) { if !focused { apply() } }
+            if draft != address {
+                Text("Press Return to apply. The server restarts with the new address.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .onAppear { draft = address }
+        .onChange(of: address) { if !focused { draft = address } }
+    }
+
+    private func apply() {
+        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        draft = trimmed
+        if trimmed != address { address = trimmed }
+    }
+}
+
 /// The panel's one line about remote access; the details live in the Settings window.
 struct RemoteRow: View {
     @Bindable var model: AgentModel
 
     var body: some View {
-        SettingRow("Remote access for claude.ai", detail: "Lets claude.ai on the web and phone reach this Mac. Needs a public address.") {
+        SettingRow("Let claude.ai and the Claude apps connect", detail: "Use Telegram from Claude on the web and your phone, through a tunnel to this Mac.") {
             Toggle("", isOn: $model.settings.remoteAccess).labelsHidden()
         }
         if model.settings.remoteAccess {

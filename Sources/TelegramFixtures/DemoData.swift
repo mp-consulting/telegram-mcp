@@ -29,6 +29,7 @@ public enum DemoData {
         try store.setMeta("own_peer", me)
         try store.setMeta("own_phone", "33655500100")
         try store.write { db in
+            try db.upsertContact(me, pushName: "Camille Martin", username: "camille_m", phone: "33655500100")
             try db.upsertContact(lea, savedName: "Léa Fontaine", pushName: "Léa", username: "lea_fontaine", phone: "33655500101")
             try db.upsertContact(hugo, savedName: "Hugo Besson", pushName: "Hugo B.", phone: "33655500102")
             try db.upsertContact(ines, savedName: "Inès Carvalho", pushName: "Inès", phone: "33655500103")

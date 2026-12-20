@@ -183,6 +183,13 @@ enum Snapshots {
                 window.orderFrontRegardless()
                 windows.append(window)
                 host.layoutSubtreeIfNeeded()
+                // A view that sizes itself to what it measured (the panel fits its tab) settles on a second pass.
+                RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+                if host.fittingSize != host.frame.size {
+                    host.frame = NSRect(origin: .zero, size: host.fittingSize)
+                    window.setContentSize(host.fittingSize)
+                    host.layoutSubtreeIfNeeded()
+                }
                 host.display()
                 guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
                 host.cacheDisplay(in: host.bounds, to: bitmap)

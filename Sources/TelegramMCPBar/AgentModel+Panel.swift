@@ -181,7 +181,7 @@ extension AgentModel {
     var claudeAppDetail: String {
         switch clientStatus[.claudeDesktop] ?? .notInstalled {
         case .installed:
-            return claudeAppNeedsRestart ? "Added. Restart Claude to load it." : "Server connected · for skills, pick Claude app below"
+            return claudeAppNeedsRestart ? "Added. Restart Claude to load it." : "Server connected"
         case .otherCommand: return "Uses another Telegram server; connect to switch"
         case .notInstalled:
             if claudeAppNeedsRestart { return "Removed. Restart Claude to unload the local server." }

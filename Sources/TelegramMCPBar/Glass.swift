@@ -33,18 +33,19 @@ extension View {
         }
     }
 
-    /// Glass button style (prominent = tinted glass for the primary action).
+    /// Glass button style (prominent = tinted glass for the primary action; destructive = a red label, for an
+    /// action that deletes for good).
     @ViewBuilder
-    func glassButton(prominent: Bool = false) -> some View {
+    func glassButton(prominent: Bool = false, destructive: Bool = false) -> some View {
         #if compiler(>=6.2)
         if #available(macOS 26.0, *), !GlassRendering.offscreen {
             // Plain glass takes its label colour from the backdrop, which reads as black on the dark panel: say it.
-            if prominent { self.buttonStyle(.glassProminent) } else { self.buttonStyle(.glass).foregroundStyle(.primary) }
+            if prominent { self.buttonStyle(.glassProminent) } else { self.buttonStyle(.glass).foregroundStyle(destructive ? Color.red : Color.primary) }
         } else {
-            if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered) }
+            if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered).foregroundStyle(destructive ? Color.red : Color.primary) }
         }
         #else
-        if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered) }
+        if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered).foregroundStyle(destructive ? Color.red : Color.primary) }
         #endif
     }
 }

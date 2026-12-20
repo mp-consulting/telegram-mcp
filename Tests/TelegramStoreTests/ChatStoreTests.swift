@@ -61,6 +61,15 @@ import Testing
         #expect(try store.chats(matching: "anna", withLastMessage: true, lastMessageIsEvent: false).first?.lastMessage?.id == "A2")
     }
 
+    @Test func theAccountIsNamedByItsOwnContact() throws {
+        let store = try makeStore()
+        #expect(store.ownIdentity.name == nil)
+        try store.setMeta("own_peer", me)
+        try store.write { try $0.upsertContact(me, pushName: "Camille", username: "camille_m") }
+        #expect(store.ownIdentity.name == "Camille")
+        #expect(store.ownIdentity.username == "camille_m")
+    }
+
     @Test func searchFoldsAccentsAndFindsFileNames() throws {
         let store = try makeStore()
         var query = MessageQuery()
