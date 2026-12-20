@@ -127,7 +127,7 @@ extension ChatStore {
         }
         if query.pinned { conditions.append("m.pinned = 1") }
         if let groupsOnly = query.groupsOnly { conditions.append("m.chat \(groupsOnly ? "NOT " : "")LIKE 'user:%'") }
-        conditions.append("m.kind != 'system'")
+        if !query.includeEvents { conditions.append("m.kind != 'system'") }
         let sql =
             ChatStore.messageSelect + " WHERE " + conditions.joined(separator: " AND ")
             + " ORDER BY m.ts \(query.oldestFirst ? "ASC" : "DESC"), m.rowid \(query.oldestFirst ? "ASC" : "DESC") LIMIT ? OFFSET ?"
@@ -248,9 +248,11 @@ extension ChatStore {
     }
 
     /// Chats, most recent first. `matching` looks in names (case and accents ignored).
+    /// `lastMessageIsEvent` lets an event (joined Telegram, a call…) be the last message; turn it off to see the last
+    /// thing someone wrote.
     public func chats(
         matching: String? = nil, kind: Chat.Kind? = nil, unreadOnly: Bool = false, includeArchived: Bool = true, withLastMessage: Bool = false,
-        limit: Int = 50, offset: Int = 0
+        lastMessageIsEvent: Bool = true, limit: Int = 50, offset: Int = 0
     ) throws -> [Chat] {
         var conditions = ["1"]
         if let kind { conditions.append("ch.kind = \(kind.rawValue)") }
@@ -276,7 +278,8 @@ extension ChatStore {
             if withLastMessage {
                 for index in page.indices {
                     page[index].lastMessage = try db.first(
-                        ChatStore.messageSelect + " WHERE m.chat = ? AND m.kind != 'system' ORDER BY m.ts DESC, m.rowid DESC LIMIT 1",
+                        ChatStore.messageSelect + " WHERE m.chat = ?" + (lastMessageIsEvent ? "" : " AND m.kind != 'system'")
+                            + " ORDER BY m.ts DESC, m.rowid DESC LIMIT 1",
                         [.text(page[index].peer)], ChatStore.message)
                 }
             }

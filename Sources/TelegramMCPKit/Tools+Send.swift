@@ -258,6 +258,7 @@ extension TelegramToolbox {
         guard ["txt", "md", "csv", "json"].contains(format) else { throw ToolError("format must be txt, md, csv or json") }
         var query = MessageQuery()
         query.chat = chat
+        query.includeEvents = true
         query.after = try arguments.date("after")
         query.before = try arguments.date("before", endOfDay: true)
         query.oldestFirst = true

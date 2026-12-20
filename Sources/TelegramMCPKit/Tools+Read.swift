@@ -215,6 +215,7 @@ extension TelegramToolbox {
         } else {
             var query = MessageQuery()
             query.chat = chat
+            query.includeEvents = true
             query.after = try arguments.date("after")
             query.before = try arguments.date("before", endOfDay: true)
             query.limit = limit + 1
@@ -358,6 +359,8 @@ extension TelegramToolbox {
             var query = MessageQuery()
             query.chat = chat.peer
             query.fromMe = false
+            // Events count as unread too ("joined Telegram"); without them such a chat would show no messages.
+            query.includeEvents = true
             query.limit = min(chat.unread, maxMessages)
             let messages = try store.messages(query).reversed()
             return .obj([
@@ -378,7 +381,7 @@ extension TelegramToolbox {
         let limit = try arguments.int("limit", default: 25, in: 1...100)
         let groups = mine ? false : (try arguments.bool("include_groups") ?? false)
         let now = Date()
-        let chats = try store.chats(kind: groups ? nil : .direct, includeArchived: false, withLastMessage: true, limit: 400)
+        let chats = try store.chats(kind: groups ? nil : .direct, includeArchived: false, withLastMessage: true, lastMessageIsEvent: false, limit: 400)
         let waiting = chats.filter { chat in
             guard let last = chat.lastMessage, last.isFromMe == mine, !last.isDeleted else { return false }
             let age = now.timeIntervalSince(last.date)
