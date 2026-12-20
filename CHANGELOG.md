@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2 (2026-12-20)
+
+- Reading a chat shows its events ("joined Telegram", calls, pins, group changes): a chat that held only one no longer looked empty. Search and the reply lists still leave them out.
+- Deleting a message or a chat and emptying a chat ask with a red card, and take a click: Return keeps.
+- The public address for claude.ai applies on Return, instead of restarting the remote server at every keystroke (which broke a connection being made).
+- The account shows as its Telegram name and @username.
+- File folders are chosen with a folder picker.
+- The panel is tidier: its Settings tab keeps sending and remote access, it fits its content, and long tool names get a short title.
+
 ## 0.1.1 (2026-12-19)
 
 - Messages that arrived while the app was offline are fetched after a reconnect.
