@@ -75,6 +75,9 @@ struct MenuContent: View {
     var fixedTab: PanelTab?
 
     var tab: PanelTab { fixedTab ?? model.panelTab }
+    /// The tab's own height: the panel fits it, up to `maxHeight`, and scrolls beyond.
+    @State private var contentHeight: CGFloat = 0
+    static let maxHeight: CGFloat = 470
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -91,8 +94,11 @@ struct MenuContent: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 8)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
-            .frame(height: 470)
+            // A short tab leaves no empty half-panel; a long one scrolls.
+            .frame(height: contentHeight == 0 ? Self.maxHeight : min(contentHeight, Self.maxHeight))
             Divider()
             footer
         }
@@ -378,22 +384,9 @@ struct SettingsTab: View {
             Toggle("", isOn: $model.settings.allowChanges).labelsHidden()
         }
         SectionDivider()
-        SectionHeader("App")
+        // The switches worth reaching from the menu bar; login, icon and updates live in More settings… only.
+        SectionHeader("Remote")
         RemoteRow(model: model)
-        SettingRow("Open at login") {
-            Toggle("", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) })).labelsHidden()
-        }
-        if let group = model.menuBarGroup {
-            SettingRow("Share one icon with other MP Consulting apps") {
-                Toggle("", isOn: Binding(get: { group.isEnabled }, set: { group.isEnabled = $0 })).labelsHidden()
-            }
-        }
-        SectionDivider()
-        SectionHeader("Updates")
-        SettingRow("Check for updates every day") {
-            Toggle("", isOn: $model.settings.checkForUpdates).labelsHidden().disabled(!model.updater.isEnabled)
-        }
-        SettingRow("Update installed skills with the app") { Toggle("", isOn: $model.settings.updateInstalledSkills).labelsHidden() }
         Text("Version \(model.updater.currentVersion?.description ?? TelegramMCPVersion.current)\(model.updaterLine)")
             .font(.caption).foregroundStyle(.tertiary)
             .padding(.horizontal, 16).padding(.top, 8)
@@ -443,11 +436,8 @@ struct ClaudeRows: View {
         Row(systemImage: "terminal", title: "Claude Code", detail: model.claudeCodeDetail) {
             switch code {
             case .installed:
-                if model.installedSkillCount == 0 {
-                    Button("Add skills") { model.installAllSkills() }.glassButton().controlSize(.small)
-                } else {
-                    Checkmark().contextMenu { Button("Remove from Claude Code") { model.uninstall(from: .claudeCode) } }
-                }
+                // Skills are added in the Skills list below, for either app: the row only says the server is there.
+                Checkmark().contextMenu { Button("Remove from Claude Code") { model.uninstall(from: .claudeCode) } }
             case .clientMissing:
                 Text("Not installed").font(.caption).foregroundStyle(.tertiary)
             case .notInstalled, .otherCommand:
@@ -540,6 +530,16 @@ struct ActivityRow: View {
         TelegramToolbox(storeProvider: { _ in throw Unused() }, activity: nil).definitions.map { ($0.tool.name, $0.tool.title ?? $0.tool.name) },
         uniquingKeysWith: { first, _ in first })
 
+    /// Names for the tools whose title does not fit the column; the full title stays in the tooltip.
+    private static let shortTitles: [String: String] = [
+        "extract_text": "Read a voice note or file", "get_profile": "Read a profile", "update_group": "Change a group",
+        "update_group_members": "Change members", "join_group": "Join a group", "awaiting_reply": "Awaiting reply",
+        "group_invite_link": "Group link", "update_chat": "Change a chat", "needs_response": "Needs a response",
+        "pin_message": "Pin a message",
+    ]
+
+    private var title: String { Self.titles[entry.tool] ?? entry.tool.replacingOccurrences(of: "_", with: " ") }
+
     /// A shape as well as a colour, so the state reads without telling green from teal. Orange stays for what needs the user.
     private var status: (symbol: String, color: Color, label: String) {
         if entry.running == true { return ("circle.dotted", .secondary, "Running") }
@@ -551,9 +551,9 @@ struct ActivityRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: status.symbol).font(.system(size: 8, weight: .bold)).foregroundStyle(status.color)
                 .frame(width: 10).accessibilityLabel(status.label)
-            // Words, not the identifier: the longest name (react to message) fits the column.
-            Text(Self.titles[entry.tool] ?? entry.tool.replacingOccurrences(of: "_", with: " ")).font(.caption).lineLimit(1)
-                .frame(width: 132, alignment: .leading)
+            // Words, not the identifier, short enough for the column.
+            Text(Self.shortTitles[entry.tool] ?? title).font(.caption).lineLimit(1)
+                .frame(width: 140, alignment: .leading)
             // A failure is the one summary worth a second line, and all of it on a click.
             Text(entry.summary).font(.caption).foregroundStyle(entry.ok ? .secondary : .primary)
                 .lineLimit(entry.ok ? 1 : (expanded ? nil : 2))
@@ -575,7 +575,7 @@ struct ActivityRow: View {
         .onTapGesture { if !entry.ok { expanded.toggle() } }
         .accessibilityAddTraits(entry.ok ? [] : .isButton)
         .accessibilityHint(entry.ok ? "" : "Shows the whole error")
-        .help("\(entry.summary)\n\(entry.client ?? "unknown client") · \(entry.milliseconds) ms\(entry.ok ? "" : " · failed")")
+        .help("\(title)\n\(entry.summary)\n\(entry.client ?? "unknown client") · \(entry.milliseconds) ms\(entry.ok ? "" : " · failed")")
     }
 }
 
@@ -608,7 +608,7 @@ struct ApprovalQueue: View {
                         model.focusedApproval = other.id
                     } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: other.wording.symbol).foregroundStyle(.orange).frame(width: 16)
+                            Image(systemName: other.wording.symbol).foregroundStyle(other.wording.tint).frame(width: 16)
                             Text(other.subject.isEmpty ? other.bodyPreview : other.subject).lineLimit(1)
                             Spacer(minLength: 6)
                             // Addresses on one domain differ at the start and the end: cut the middle.
@@ -658,7 +658,7 @@ struct ApprovalBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(wording.question.uppercased()).font(.caption2.weight(.bold)).tracking(0.5).foregroundStyle(.orange)
+                Text(wording.question.uppercased()).font(.caption2.weight(.bold)).tracking(0.5).foregroundStyle(wording.tint)
                 if let (index, count) = position {
                     HStack(spacing: 2) {
                         Button { page(-1) } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Previous request")
@@ -698,15 +698,26 @@ struct ApprovalBlock: View {
                 Text("Preview: the first 600 characters of the message.")
                     .font(.caption2).foregroundStyle(.secondary)
             }
+            if wording.irreversible {
+                // Says why Return does not approve: this one takes a click.
+                Label("Can't be undone. Click to confirm.", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption).foregroundStyle(.red)
+            }
             HStack {
                 Spacer()
-                Button(wording.no, role: .cancel) { decide(false) }.glassButton()
-                Button(wording.yes) { decide(true) }.glassButton(prominent: true).keyboardShortcut(.defaultAction)
+                if wording.irreversible {
+                    // Return keeps; approving is a deliberate click.
+                    Button(wording.no, role: .cancel) { decide(false) }.glassButton().keyboardShortcut(.defaultAction)
+                    Button(wording.yes, role: .destructive) { decide(true) }.glassButton(destructive: true)
+                } else {
+                    Button(wording.no, role: .cancel) { decide(false) }.glassButton()
+                    Button(wording.yes) { decide(true) }.glassButton(prominent: true).keyboardShortcut(.defaultAction)
+                }
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(contrast == .increased ? 0.18 : 0.12)))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.orange.opacity(contrast == .increased ? 0.9 : 0.35),
+        .background(RoundedRectangle(cornerRadius: 12).fill(wording.tint.opacity(contrast == .increased ? 0.18 : 0.12)))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(wording.tint.opacity(contrast == .increased ? 0.9 : 0.35),
                                                                  lineWidth: contrast == .increased ? 1.5 : 1))
         .onChange(of: request.id) { expanded = [] }
     }
@@ -868,6 +879,9 @@ struct SettingsView: View {
     @ViewBuilder private var appSections: some View {
         Section("App") {
             Toggle("Open at login", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
+            if let group = model.menuBarGroup {
+                Toggle("Share one icon with other MP Consulting apps", isOn: Binding(get: { group.isEnabled }, set: { group.isEnabled = $0 }))
+            }
         }
         Section("Updates") {
             Toggle("Check for updates every day", isOn: $model.settings.checkForUpdates)
@@ -978,16 +992,55 @@ struct SettingsView: View {
                 Text("The chat sees you typing for a few seconds, and you show as online meanwhile.")
             }
         }
-        Section("Files") {
-            TextField("Save files only into (folders, comma-separated)", text: list(\.writeDirectories))
-            TextField("Send files only from (folders, comma-separated)", text: list(\.attachDirectories))
+        Section {
+            FolderList(title: "Claude saves files into", folders: $model.settings.writeDirectories)
+            FolderList(title: "Claude sends files from", folders: $model.settings.attachDirectories)
+        } header: {
+            Text("Files")
+        } footer: {
+            Text("Keys, passwords, settings and mail stay out of reach either way.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// A list of folders: each one with its remove button, and Add Folder… to pick another. Empty means any folder.
+struct FolderList: View {
+    let title: String
+    @Binding var folders: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title)
+                Spacer()
+                Button("Add Folder…", action: add)
+            }
+            if folders.isEmpty {
+                Text("Any folder").font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(folders, id: \.self) { folder in
+                HStack(spacing: 6) {
+                    Image(systemName: "folder").foregroundStyle(.secondary).accessibilityHidden(true)
+                    Text(verbatim: (folder as NSString).abbreviatingWithTildeInPath).font(.callout)
+                        .lineLimit(1).truncationMode(.middle).help(folder)
+                    Spacer()
+                    Button { folders.removeAll { $0 == folder } } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Remove \((folder as NSString).lastPathComponent)")
+                }
+            }
         }
     }
 
-    private func list(_ keyPath: WritableKeyPath<TelegramMCPKit.Settings, [String]>) -> Binding<String> {
-        Binding(
-            get: { model.settings[keyPath: keyPath].joined(separator: ", ") },
-            set: { model.settings[keyPath: keyPath] = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } })
+    private func add() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Add"
+        guard panel.runModal() == .OK else { return }
+        for url in panel.urls where !folders.contains(url.path) { folders.append(url.path) }
     }
 }
 
@@ -1026,8 +1079,9 @@ struct LinkRows: View {
     private var link: LinkStatus { model.link(of: account.id) }
     private var unreadDetail: String {
         let unread = model.unreadByAccount[account.id] ?? 0
-        return unread == 0 ? "No unread chats" : (unread == 1 ? "1 chat with unread messages" : "\(unread) chats with unread messages")
+        return unread == 0 ? "No unread chats" : (unread == 1 ? "1 unread chat" : "\(unread) unread chats")
     }
+    private var identity: (name: String, handle: String?) { model.identity(account.id) }
     /// "Work: " before a title when several numbers are linked.
     private var prefix: String { model.tag(account).isEmpty ? "" : model.tag(account) + ": " }
 
@@ -1075,8 +1129,8 @@ struct LinkRows: View {
             }
         case "connected":
             Row(
-                systemImage: "checkmark.message", iconColor: .green, title: prefix + "Signed in as \(link.number ?? "your account")",
-                detail: unreadDetail)
+                systemImage: "checkmark.message", iconColor: .green, title: prefix + "Signed in as \(identity.name)",
+                detail: [identity.handle, unreadDetail].compactMap { $0 }.joined(separator: " · "))
             {
                 // Telegram shows the account it is on and has no way to be told another: with several numbers a
                 // button on each row would promise the wrong one, so one button sits below the rows instead.
@@ -1096,8 +1150,8 @@ struct LinkRows: View {
             PhoneSignInRow(model: model, account: account)
         default:
             // The connection is down (the attention row says why): still show which number this is.
-            if let number = model.knownNumber(account.id) {
-                Row(systemImage: "message", title: prefix + "Signed in as \(number)", detail: "Not connected: new messages are waiting.") { EmptyView() }
+            if model.knownNumber(account.id) != nil {
+                Row(systemImage: "message", title: prefix + "Signed in as \(identity.name)", detail: "Not connected: new messages are waiting.") { EmptyView() }
             }
         }
     }
@@ -1227,6 +1281,11 @@ extension ApprovalRequest {
         var no: String
         var toLabel = "To"
         var symbol = "message"
+        /// Deletes for good: the card turns red and the approve button is a click, never Return, so the
+        /// reflex of approving a hundred sends cannot wipe a chat.
+        var irreversible = false
+
+        var tint: Color { irreversible ? .red : .orange }
     }
 
     var wording: Wording {
@@ -1235,8 +1294,8 @@ extension ApprovalRequest {
         case (_, "delete_message"):
             // The two deletions reach different people: the question says which one this is.
             subject.hasPrefix("Delete a message for you")
-                ? Wording(question: "Delete this message for you?", yes: "Delete for Me", no: "Don't Delete", toLabel: "Chat", symbol: "trash")
-                : Wording(question: "Delete this message for everyone?", yes: "Delete", no: "Don't Delete", symbol: "trash")
+                ? Wording(question: "Delete this message for you?", yes: "Delete for Me", no: "Don't Delete", toLabel: "Chat", symbol: "trash", irreversible: true)
+                : Wording(question: "Delete this message for everyone?", yes: "Delete", no: "Don't Delete", symbol: "trash", irreversible: true)
         case (_, "create_group"): Wording(question: "Create this group?", yes: "Create", no: "Don't Create", toLabel: "With", symbol: "person.3")
         case (_, "update_group_members"):
             Wording(
@@ -1246,10 +1305,10 @@ extension ApprovalRequest {
         case (_, "update_group"):
             Wording(question: "Change this group's settings?", yes: "Change", no: "Don't Change", toLabel: "Group", symbol: "gearshape")
         case (_, "join_group"): Wording(question: "Join this group?", yes: "Join", no: "Don't Join", toLabel: "Group", symbol: "person.badge.plus")
-        case (_, "clear_chat"): Wording(question: "Empty this chat?", yes: "Empty", no: "Keep", toLabel: "Chat", symbol: "eraser")
+        case (_, "clear_chat"): Wording(question: "Empty this chat?", yes: "Empty", no: "Keep", toLabel: "Chat", symbol: "eraser", irreversible: true)
         case (_, "send_poll"): Wording(question: "Send this poll?", yes: "Send", no: "Don't Send", symbol: "chart.bar")
         case (_, "send_contact"): Wording(question: "Send this contact card?", yes: "Send", no: "Don't Send", symbol: "person.crop.rectangle")
-        case (_, "delete_chat"): Wording(question: "Delete this chat?", yes: "Delete", no: "Keep", toLabel: "Chat", symbol: "trash")
+        case (_, "delete_chat"): Wording(question: "Delete this chat?", yes: "Delete", no: "Keep", toLabel: "Chat", symbol: "trash", irreversible: true)
         case (_, "group_invite_link"):
             Wording(question: "Replace this group's link?", yes: "Replace", no: "Keep", toLabel: "Group", symbol: "link")
         case (_, "leave_group"):

@@ -138,6 +138,16 @@ final class AgentModel {
     /// The number an account was linked as, from its chats on this Mac (the daemon may be down).
     func knownNumber(_ account: String) -> String? { stores[account]?.ownPhone.map { "+" + $0 } }
 
+    /// How the account is named: by its Telegram name, with its @username (else its number) beside it; the number
+    /// alone when no name is known yet.
+    func identity(_ account: String) -> (name: String, handle: String?) {
+        let own = stores[account]?.ownIdentity
+        let number = link(of: account).phone.map { "+" + $0 } ?? knownNumber(account)
+        let username = own?.username.map { "@" + $0 }
+        guard let name = own?.name else { return (number ?? username ?? "your account", number == nil ? nil : username) }
+        return (name, username ?? number)
+    }
+
     var anyLinked: Bool { links.values.contains { $0.isLinked } }
 
     /// Asks each account's daemon for its state, starting those that are not running (at most every 20 s).

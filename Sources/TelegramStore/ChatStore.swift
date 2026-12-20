@@ -161,6 +161,17 @@ public final class ChatStore: @unchecked Sendable {
     /// The account's phone number (digits), once linked.
     public var ownPhone: String? { meta("own_phone") }
 
+    /// The account's own name and @username (without the @), as Telegram shows them, once linked.
+    public var ownIdentity: (name: String?, username: String?) {
+        guard let own = ownPeer else { return (nil, nil) }
+        let row = locked {
+            try? db.first(
+                "SELECT COALESCE(NULLIF(push_name, ''), NULLIF(saved_name, '')), NULLIF(username, '') FROM contacts WHERE peer = ?", [.text(own)]
+            ) { ($0.optionalString(0), $0.optionalString(1)) }
+        }
+        return row ?? (nil, nil)
+    }
+
     // MARK: Writing
 
     /// Runs changes in one transaction.
