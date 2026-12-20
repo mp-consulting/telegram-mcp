@@ -45,6 +45,22 @@ import Testing
         #expect(try store.chats(matching: "0000 0001").map(\.peer) == [anna])
     }
 
+    @Test func eventsAreReadWithTheChatButNotSearched() throws {
+        let store = try makeStore()
+        try store.write { db in
+            try db.saveMessage(
+                MessageRecord(chat: anna, id: "A3", sender: anna, isFromMe: false, date: Date(timeIntervalSince1970: 1_780_000_600), kind: "system", text: "call"),
+                live: true)
+        }
+        var query = MessageQuery()
+        query.chat = anna
+        #expect(try store.messages(query).map(\.id) == ["A2", "A1"])
+        query.includeEvents = true
+        #expect(try store.messages(query).map(\.id) == ["A3", "A2", "A1"])
+        #expect(try store.chats(matching: "anna", withLastMessage: true).first?.lastMessage?.id == "A3")
+        #expect(try store.chats(matching: "anna", withLastMessage: true, lastMessageIsEvent: false).first?.lastMessage?.id == "A2")
+    }
+
     @Test func searchFoldsAccentsAndFindsFileNames() throws {
         let store = try makeStore()
         var query = MessageQuery()

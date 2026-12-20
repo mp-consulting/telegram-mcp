@@ -206,6 +206,9 @@ public struct MessageQuery: Sendable {
     public var limit = 50
     public var offset = 0
     public var oldestFirst = false
+    /// Also events (`system` messages: joined Telegram, calls, pins, group changes), which reading a chat shows
+    /// but searches and counts leave out.
+    public var includeEvents = false
 
     public init() {}
 }

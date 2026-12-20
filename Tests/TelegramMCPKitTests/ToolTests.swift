@@ -154,6 +154,28 @@ final class FakeMessenger: Messenger, @unchecked Sendable {
         #expect(chats[0]["waiting_days"] as? Int == 4)
     }
 
+    @Test func aChatWithOnlyAnEventShowsIt() async throws {
+        let newcomer = "user:4242"
+        try store.write { db in
+            try db.upsertContact(newcomer, pushName: "Nora")
+            try db.saveMessage(
+                MessageRecord(chat: newcomer, id: "9001", sender: newcomer, isFromMe: false, date: Date().addingTimeInterval(-3600), kind: "system", text: "joined Telegram"),
+                live: true)
+        }
+        let read = try #require((try await call("get_messages", ["chat": .string(newcomer)]))["messages"] as? [[String: Any]])
+        #expect(read.count == 1)
+        #expect(read.first?["kind"] as? String == "system")
+        #expect(read.first?["text"] as? String == "joined Telegram")
+        let listed = try #require((try await call("list_chats", ["query": "Nora"]))["chats"] as? [[String: Any]])
+        #expect((listed.first?["last_message"] as? [String: Any])?["text"] as? String == "joined Telegram")
+        let unread = try #require((try await call("unread_overview"))["chats"] as? [[String: Any]])
+        #expect((unread.first { $0["chat"] as? String == newcomer }?["messages"] as? [[String: Any]])?.count == 1)
+        // An event is not a message waiting for an answer, and search still leaves it out.
+        let needs = try #require((try await call("needs_response"))["chats"] as? [[String: Any]])
+        #expect(!needs.contains { $0["chat"] as? String == newcomer })
+        #expect(((try await call("search_messages", ["query": "joined"]))["messages"] as? [[String: Any]])?.isEmpty ?? true)
+    }
+
     @Test func contactsAndGroups() async throws {
         let reply = try await call("find_contact", ["query": "renard"])
         let contact = try #require((reply["contacts"] as? [[String: Any]])?.first)
