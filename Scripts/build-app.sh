@@ -34,7 +34,7 @@ BIN="$(swift build -c release $ARCH_FLAGS --scratch-path "$BUILD" --show-bin-pat
 # no Liquid Glass. Stamp the SDK the binaries were really built with (unsigned copies, before codesign).
 SDK_VERSION="$(xcrun --sdk macosx --show-sdk-version)"
 stamp_sdk() {
-    vtool -set-build-version macos 14.0 "$SDK_VERSION" -replace -output "$1.stamped" "$1"
+    vtool -set-build-version macos 15.0 "$SDK_VERSION" -replace -output "$1.stamped" "$1"
     mv "$1.stamped" "$1"
 }
 

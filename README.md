@@ -44,7 +44,7 @@ only by you.
 
 ## Install
 
-Build from source (Xcode 26, macOS 14 or later):
+Build from source (Xcode 26, macOS 15 or later):
 
 ```sh
 Scripts/build-app.sh --install     # builds, signs, copies to ~/Applications and opens the app

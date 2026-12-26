@@ -94,8 +94,8 @@ enum ToolCallFastPath {
             guard case .text(let text, nil, nil) = content else { return nil }
             return .obj([("type", .string("text")), ("text", .string(text))])
         }
-        if texts.count == result.content.count, result.structuredContent == nil, result._meta == nil {
-            reply.append(contentsOf: JSON.obj([("content", .array(texts)), ("isError", result.isError.map(JSON.bool))]).compactUTF8())
+        if texts.count == result.content.count, result.structuredContent == nil, result.meta == nil, result.inputRequirement == nil, result.task == nil {
+            reply.append(contentsOf: JSON.obj([("content", .array(texts)), ("isError", result.isError ? .bool(true) : nil)]).compactUTF8())
         } else {
             reply.append(try JSONEncoder().encode(result))
         }
