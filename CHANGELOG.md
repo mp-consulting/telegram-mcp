@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The updater reads the macOS version a new release needs before replacing the app: on an older macOS it keeps the app that runs, says which macOS the release needs, and doesn't offer that release again until macOS is updated. Versions up to 0.1.2 don't have this check.
+
 ## 0.1.2 (2026-12-20)
 
 - Reading a chat shows its events ("joined Telegram", calls, pins, group changes): a chat that held only one no longer looked empty. Search and the reply lists still leave them out.

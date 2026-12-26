@@ -13,6 +13,11 @@ public struct AppVersion: Comparable, Sendable, CustomStringConvertible {
         self.numbers = numbers.compactMap { $0 }
     }
 
+    /// The running system's version, from `ProcessInfo.processInfo.operatingSystemVersion`.
+    public init(_ system: OperatingSystemVersion) {
+        numbers = [system.majorVersion, system.minorVersion, system.patchVersion].map { max($0, 0) }
+    }
+
     public var description: String { numbers.map(String.init).joined(separator: ".") }
 
     public static func == (a: AppVersion, b: AppVersion) -> Bool { a.padded(to: b) == b.padded(to: a) }
@@ -74,6 +79,43 @@ public struct Release: Equatable, Sendable {
               let diskImageURL = URL(string: asset.browser_download_url)
         else { throw .noDiskImage }
         self.init(version: version, pageURL: pageURL, diskImageURL: diskImageURL)
+    }
+}
+
+/// The oldest macOS an app runs on, from its Info.plist's `LSMinimumSystemVersion`. The updater reads it from
+/// the downloaded app before the swap: Launch Services refuses to open an app that asks for a newer system,
+/// so installing one would leave nothing that launches.
+public struct SystemRequirement: Equatable, Sendable {
+    public static let infoKey = "LSMinimumSystemVersion"
+
+    public let minimum: AppVersion
+
+    /// `15`, `15.0` or `15.0.1`. A missing key or a value that isn't a version is no requirement (nil).
+    public init?(minimumSystemVersion value: Any?) {
+        guard let text = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.hasPrefix("v"),
+              let minimum = AppVersion(text)
+        else { return nil }
+        self.minimum = minimum
+    }
+
+    public func isMet(by system: AppVersion) -> Bool { system >= minimum }
+
+    /// The requirement that keeps an app with this Info.plist value off `system`, if there is one.
+    public static func unmet(minimumSystemVersion value: Any?, on system: AppVersion) -> SystemRequirement? {
+        guard let requirement = SystemRequirement(minimumSystemVersion: value), !requirement.isMet(by: system) else { return nil }
+        return requirement
+    }
+
+    /// `macOS 15` for `15.0`, `macOS 15.1` for `15.1`: trailing zeros say nothing.
+    public var systemName: String {
+        var numbers = minimum.numbers
+        while numbers.count > 1, numbers.last == 0 { numbers.removeLast() }
+        return "macOS " + numbers.map(String.init).joined(separator: ".")
+    }
+
+    /// What the user reads in place of the update.
+    public func message(for version: AppVersion) -> String {
+        "Telegram MCP \(version) requires \(systemName) or later. Update macOS to install it."
     }
 }
 
