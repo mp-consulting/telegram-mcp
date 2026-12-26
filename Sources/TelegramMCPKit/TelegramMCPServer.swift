@@ -38,22 +38,29 @@ public enum TelegramMCPVersion {
 
 /// Binds a ``TelegramToolbox`` to an MCP `Server`.
 public enum TelegramMCPServer {
-    public static func make(toolbox: TelegramToolbox) async -> Server {
+    /// `onClient` hears who connected: the SDK runs it for `initialize`, and for every request of a client that
+    /// skips the handshake.
+    public static func make(
+        toolbox: TelegramToolbox, onClient: (@Sendable (Implementation) -> Void)? = nil
+    ) async -> Server {
+        var admissionCheck: Server.AdmissionCheck?
+        if let onClient {
+            admissionCheck = { context in if let clientInfo = context.clientInfo { onClient(clientInfo) } }
+        }
         let server = Server(
-            name: "telegram",
-            version: TelegramMCPVersion.build,
-            title: "Telegram",
+            info: Implementation(name: "telegram", version: TelegramMCPVersion.build, title: "Telegram"),
             instructions: TelegramToolbox.instructions,
             capabilities: .init(
-                prompts: .init(listChanged: false), tools: .init(listChanged: false)))
-        await server.withMethodHandler(ListTools.self) { _ in
+                prompts: .init(listChanged: false), tools: .init(listChanged: false)),
+            admissionCheck: admissionCheck)
+        await server.setHandler(for: ListTools.self) { _, _ in
             ListTools.Result(tools: toolbox.listedDefinitions.map(\.tool))
         }
-        await server.withMethodHandler(CallTool.self) { params in
+        await server.setHandler(for: CallTool.self) { params, _ in
             await toolbox.call(params.name, arguments: params.arguments)
         }
-        await server.withMethodHandler(ListPrompts.self) { _ in ListPrompts.Result(prompts: toolbox.prompts) }
-        await server.withMethodHandler(GetPrompt.self) { params in
+        await server.setHandler(for: ListPrompts.self) { _, _ in ListPrompts.Result(prompts: toolbox.prompts) }
+        await server.setHandler(for: GetPrompt.self) { params, _ in
             try toolbox.prompt(named: params.name, arguments: params.arguments)
         }
         return server
@@ -61,7 +68,9 @@ public enum TelegramMCPServer {
 
     /// Runs over stdio until the client disconnects.
     public static func runStdio(toolbox: TelegramToolbox) async throws {
-        let server = await make(toolbox: toolbox)
+        let server = await make(toolbox: toolbox) { clientInfo in
+            toolbox.clientName = clientInfo.title ?? clientInfo.name
+        }
         // Tool calls skip the SDK's request decoding (see `ToolCallFastPath`); everything else goes through it.
         let running = RunningCalls()
         let transport = LineTransport(intercept: { line, transport in
@@ -75,7 +84,7 @@ public enum TelegramMCPServer {
                 let result = await toolbox.call(call.name, arguments: call.arguments)
                 if let reply = try? ToolCallFastPath.reply(to: call, result: result) { try? transport.write(line: reply) }
             }
-            if #available(macOS 15.0, *), toolbox.runsOnReaderThread(call.name, arguments: call.arguments) {
+            if toolbox.runsOnReaderThread(call.name, arguments: call.arguments) {
                 // A quick read runs right here, on the thread that read the request: no other thread to wake on a
                 // busy Mac. Should it await something, it carries on wherever that resumes.
                 Task(executorPreference: InlineExecutor.shared, priority: .userInitiated) { await respond() }
@@ -84,10 +93,8 @@ public enum TelegramMCPServer {
             }
             return true
         })
-        try await server.start(transport: transport) { clientInfo, _ in
-            toolbox.clientName = clientInfo.title ?? clientInfo.name
-        }
-        await server.waitUntilCompleted()
+        try await server.start(transport: transport)
+        try await server.waitUntilFinished()
         toolbox.activity?.flush()
     }
 }
@@ -123,7 +130,6 @@ final class RunningCalls: @unchecked Sendable {
 }
 
 /// Runs each job on the thread that enqueues it (see `runStdio`).
-@available(macOS 15.0, *)
 final class InlineExecutor: TaskExecutor {
     static let shared = InlineExecutor()
 

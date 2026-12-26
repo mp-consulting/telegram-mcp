@@ -309,7 +309,7 @@ public final class TelegramToolbox: @unchecked Sendable {
     public func call(_ name: String, arguments: [String: Value]?) async -> CallTool.Result {
         let started = Date()
         guard let definition = listed.byName[name] else {
-            return .init(content: [.text(text: "Unknown tool \(name)", annotations: nil, _meta: nil)], isError: true)
+            return .init(content: [.text("Unknown tool \(name)")], isError: true)
         }
         // A line now, so a call that hangs (or a server that dies) still shows up, and with which tool.
         let entryID = UUID()
@@ -337,7 +337,7 @@ public final class TelegramToolbox: @unchecked Sendable {
             ActivityEntry(
                 id: entryID, date: started, pid: pid, client: clientName, tool: name, ok: ok,
                 milliseconds: Int(Date().timeIntervalSince(started) * 1000), summary: Render.truncate(summary, 160), isWrite: isWrite))
-        return .init(content: [.text(text: text, annotations: nil, _meta: nil)], isError: ok ? nil : true)
+        return .init(content: [.text(text)], isError: !ok)
     }
 
     static func tool(
@@ -345,7 +345,7 @@ public final class TelegramToolbox: @unchecked Sendable {
         idempotent: Bool = false, openWorld: Bool = false
     ) -> Tool {
         Tool(
-            name: name, title: title, description: description, inputSchema: addingAccount(to: schema),
+            name: name, description: description, inputSchema: addingAccount(to: schema), title: title,
             annotations: .init(
                 title: title, readOnlyHint: kind == .read, destructiveHint: kind == .read ? nil : destructive,
                 idempotentHint: kind == .read ? nil : idempotent, openWorldHint: openWorld))

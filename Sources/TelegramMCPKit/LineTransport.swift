@@ -74,7 +74,7 @@ public actor LineTransport: Transport {
         continuation.finish()
     }
 
-    public func send(_ data: Data) async throws {
+    public func send(_ data: Data, options: TransportSendOptions) async throws {
         try write(line: data)
     }
 
@@ -100,7 +100,7 @@ public actor LineTransport: Transport {
         }
     }
 
-    public nonisolated func receive() -> AsyncThrowingStream<Data, Swift.Error> {
+    public func receive() async -> AsyncThrowingStream<Data, Swift.Error> {
         messages
     }
 

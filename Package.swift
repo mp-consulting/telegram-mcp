@@ -4,7 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "telegram-mcp",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v15)],
     products: [
         .executable(name: "telegram-mcp", targets: ["telegram-mcp"]),
         .executable(name: "TelegramMCPBar", targets: ["TelegramMCPBar"]),

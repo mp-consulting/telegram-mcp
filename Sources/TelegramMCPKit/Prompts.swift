@@ -8,7 +8,7 @@ extension TelegramToolbox {
         SkillCatalog.all.map { skill in
             Prompt(
                 name: skill.name, title: skill.title, description: skill.summary,
-                arguments: [.init(name: "request", title: "Request", description: "What you want, in your own words (optional)", required: false)])
+                arguments: [.init(name: "request", title: "Request", description: "What you want, in your own words (optional)", isRequired: false)])
         }
     }
 
@@ -20,7 +20,7 @@ extension TelegramToolbox {
         if let request = arguments?["request"]?.trimmingCharacters(in: .whitespacesAndNewlines), !request.isEmpty {
             text += "\n\n## The request\n\n\(request)"
         }
-        return GetPrompt.Result(description: skill.summary, messages: [.user(.text(text: text))])
+        return GetPrompt.Result(messages: [.user(.text(text))], description: skill.summary)
     }
 
     /// The SKILL.md body: no frontmatter, no install marker.

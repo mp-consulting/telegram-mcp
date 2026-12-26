@@ -211,17 +211,17 @@ public final class RemoteServer: @unchecked Sendable {
             return Self.json(["jsonrpc": "2.0", "error": ["code": -32000, "message": "Bad Request: no session"], "id": NSNull()], status: 400)
         }
         await prune()
-        let transport = StatefulHTTPServerTransport(validationPipeline: StandardValidationPipeline(validators: [
-            AcceptHeaderValidator(mode: .sseRequired), ContentTypeValidator(), ProtocolVersionValidator(), SessionValidator(),
-        ]))
+        let transport = StatefulHTTPServerTransport(validators: [
+            AcceptHeaderValidator(mode: .requiresEventStream), ContentTypeValidator(), ProtocolVersionValidator(), SessionValidator(),
+        ])
         let toolbox = makeToolbox(grant.readOnly)
-        let server = await TelegramMCPServer.make(toolbox: toolbox)
         let app = access.client(id: grant.clientID)?.name
+        let server = await TelegramMCPServer.make(toolbox: toolbox) { clientInfo in
+            // The activity log names the app as its OAuth registration does ("Claude"), marked remote.
+            toolbox.clientName = "\(app ?? clientInfo.title ?? clientInfo.name) (remote)"
+        }
         do {
-            try await server.start(transport: transport) { clientInfo, _ in
-                // The activity log names the app as its OAuth registration does ("Claude"), marked remote.
-                toolbox.clientName = "\(app ?? clientInfo.title ?? clientInfo.name) (remote)"
-            }
+            try await server.start(transport: transport)
         } catch {
             return Self.json(["error": "could not start a session"], status: 500)
         }
@@ -236,7 +236,7 @@ public final class RemoteServer: @unchecked Sendable {
 
     static func convert(_ response: HTTPResponse) -> HTTPListener.Response {
         let headers = cors.merging(response.headers) { _, new in new }
-        if case .stream(let stream, _) = response { return .stream(status: 200, headers: headers, body: stream) }
+        if case .stream(let stream) = response.body { return .stream(status: response.statusCode, headers: headers, body: stream) }
         return .full(status: response.statusCode, headers: headers, body: response.bodyData ?? Data())
     }
 
