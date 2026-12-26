@@ -667,5 +667,5 @@ public actor LinkDaemon {
 
 public enum TelegramLinkVersion {
     /// Sent to Telegram as the app version; kept in step with `TelegramMCPVersion.current`.
-    nonisolated(unsafe) public static var current = "0.1.2"
+    nonisolated(unsafe) public static var current = "0.1.3"
 }

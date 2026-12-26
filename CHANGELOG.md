@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 (2026-12-26)
 
 - The updater reads the macOS version a new release needs before replacing the app: on an older macOS it keeps the app that runs, says which macOS the release needs, and doesn't offer that release again until macOS is updated. Versions up to 0.1.2 don't have this check.
 
