@@ -1,15 +1,6 @@
 {
-  "originHash" : "9a4e6546f22765a111d42e29754eeff8acedd04462987563f84a0a91df6dd436",
+  "originHash" : "25146ed9c721206964b3bf8fcc5d40bad41ea2f4bfc897d76a99fc85b85534d3",
   "pins" : [
-    {
-      "identity" : "eventsource",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/mattt/eventsource.git",
-      "state" : {
-        "revision" : "c3c9534a38895f13a6fd929ea18619c97f889631",
-        "version" : "1.6.1"
-      }
-    },
     {
       "identity" : "menubar-kit",
       "kind" : "remoteSourceControl",
@@ -78,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/modelcontextprotocol/swift-sdk.git",
       "state" : {
-        "revision" : "a0ae212ebf6eab5f754c3129608bc5557637e605",
-        "version" : "0.12.1"
+        "revision" : "b91d1f08f156dafb5028e59f652b02a2ead029fa",
+        "version" : "1.0.0"
       }
     },
     {
@@ -89,6 +80,15 @@
       "state" : {
         "revision" : "640e5755b5826f4437eaeedd366fd776737db62c",
         "version" : "1.9.0"
+      }
+    },
+    {
+      "identity" : "yams",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jpsim/Yams.git",
+      "state" : {
+        "revision" : "ec58c1dfc0eed69642d2a68458449e72edcdcabf",
+        "version" : "6.4.1"
       }
     }
   ],
