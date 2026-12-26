@@ -38,6 +38,9 @@ import Security
 
     nonisolated static let appName = "Telegram MCP.app"
     private static let lastCheckKey = "lastUpdateCheck"
+    /// The release this Mac's macOS is too old for, as `["version": …, "minimum": …]`: found out once, by
+    /// downloading it, and remembered so the same download isn't offered again.
+    private static let tooNewKey = "updateNeedsNewerSystem"
     private nonisolated static let developerID = #"anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "4HWBUF2R8D""#
     private nonisolated static let appRequirement = #"identifier "com.mpconsulting.TelegramMCP" and "# + developerID
     private nonisolated static let diskImageRequirement = "notarized and " + developerID
@@ -99,7 +102,11 @@ import Security
             let release = try Release(gitHubJSON: data)
             UserDefaults.standard.set(Date.now, forKey: Self.lastCheckKey)
             if let currentVersion, release.version > currentVersion {
-                state = .available(release)
+                if let requirement = Self.knownRequirement(keeping: release.version, off: Self.runningSystem) {
+                    state = .failed(requirement.message(for: release.version))
+                } else {
+                    state = .available(release)
+                }
             } else {
                 state = .upToDate
             }
@@ -141,9 +148,29 @@ import Security
             try await Self.installUpdate(release, over: Bundle.main.bundleURL, report: report)
             state = .installing(release, InstallProgress(step: "Relaunching…", fraction: 1))
             relaunch()
+        } catch let error as NeedsNewerSystem {
+            // Nothing was replaced. Remembered, so the next check says why instead of offering it again.
+            UserDefaults.standard.set(
+                ["version": release.version.description, "minimum": error.requirement.minimum.description], forKey: Self.tooNewKey)
+            state = .failed(error.requirement.message(for: release.version))
         } catch {
             state = .failed("Couldn't install Telegram MCP \(release.version): \(error.localizedDescription)")
         }
+    }
+
+    private nonisolated static var runningSystem: AppVersion { AppVersion(ProcessInfo.processInfo.operatingSystemVersion) }
+
+    /// The requirement an earlier install attempt found in `version`, while this Mac's macOS is still older.
+    /// Forgotten once macOS was updated or a different release is out.
+    private static func knownRequirement(keeping version: AppVersion, off system: AppVersion) -> SystemRequirement? {
+        guard let known = UserDefaults.standard.dictionary(forKey: tooNewKey) as? [String: String] else { return nil }
+        guard known["version"].flatMap(AppVersion.init) == version,
+              let requirement = SystemRequirement.unmet(minimumSystemVersion: known["minimum"], on: system)
+        else {
+            UserDefaults.standard.removeObject(forKey: tooNewKey)
+            return nil
+        }
+        return requirement
     }
 
     /// The version in the app's folder now. Newer than the one running when another account updated the app.
@@ -174,6 +201,11 @@ import Security
     private struct InstallError: LocalizedError {
         let errorDescription: String?
         init(_ message: String) { errorDescription = message }
+    }
+
+    /// The downloaded app asks for a newer macOS than this Mac runs.
+    private struct NeedsNewerSystem: Error {
+        let requirement: SystemRequirement
     }
 
     /// The download is most of the time an install takes: it fills the bar up to here, the checks and the copy the rest.
@@ -226,6 +258,11 @@ import Security
         guard let version = (info?["CFBundleShortVersionString"] as? String).flatMap(AppVersion.init),
               version == release.version
         else { throw InstallError("the download holds a different version than the release.") }
+        // Before anything is replaced: an app that asks for a newer macOS would not open here, and the one
+        // that runs now would be gone. The staged copy and the download go with the work folder.
+        if let requirement = SystemRequirement.unmet(minimumSystemVersion: info?[SystemRequirement.infoKey], on: runningSystem) {
+            throw NeedsNewerSystem(requirement: requirement)
+        }
 
         if canReplace(app) {
             report(InstallProgress(step: "Installing…", fraction: 0.97))
