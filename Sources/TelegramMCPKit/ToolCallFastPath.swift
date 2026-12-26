@@ -21,6 +21,9 @@ enum ToolCallFastPath {
             let idJSON = idJSON(object["id"]),
             let params = object["params"] as? [String: Any], let name = params["name"] as? String
         else { return nil }
+        // A request that names its protocol version (2026-07-28 and later, served without a handshake) gets its
+        // version checked and its result annotated by the SDK.
+        if let meta = params["_meta"] as? [String: Any], meta[MetaKey.protocolVersion] != nil { return nil }
         guard let raw = params["arguments"], !(raw is NSNull) else { return Call(id: idJSON, name: name, arguments: nil) }
         guard let dictionary = raw as? [String: Any] else { return nil }
         var arguments: [String: Value] = [:]
@@ -94,7 +97,10 @@ enum ToolCallFastPath {
             guard case .text(let text, nil, nil) = content else { return nil }
             return .obj([("type", .string("text")), ("text", .string(text))])
         }
-        if texts.count == result.content.count, result.structuredContent == nil, result.meta == nil, result.inputRequirement == nil, result.task == nil {
+        let textOnly =
+            texts.count == result.content.count && result.structuredContent == nil && result.meta == nil
+            && result.inputRequirement == nil && result.task == nil
+        if textOnly {
             reply.append(contentsOf: JSON.obj([("content", .array(texts)), ("isError", result.isError ? .bool(true) : nil)]).compactUTF8())
         } else {
             reply.append(try JSONEncoder().encode(result))
