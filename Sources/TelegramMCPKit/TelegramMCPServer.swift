@@ -40,19 +40,13 @@ public enum TelegramMCPVersion {
 public enum TelegramMCPServer {
     /// `onClient` hears who connected: the SDK runs it for `initialize`, and for every request of a client that
     /// skips the handshake.
-    public static func make(
-        toolbox: TelegramToolbox, onClient: (@Sendable (Implementation) -> Void)? = nil
-    ) async -> Server {
-        var admissionCheck: Server.AdmissionCheck?
-        if let onClient {
-            admissionCheck = { context in if let clientInfo = context.clientInfo { onClient(clientInfo) } }
-        }
+    public static func make(toolbox: TelegramToolbox, onClient: @escaping @Sendable (Implementation) -> Void) async -> Server {
         let server = Server(
             info: Implementation(name: "telegram", version: TelegramMCPVersion.build, title: "Telegram"),
             instructions: TelegramToolbox.instructions,
             capabilities: .init(
                 prompts: .init(listChanged: false), tools: .init(listChanged: false)),
-            admissionCheck: admissionCheck)
+            admissionCheck: { context in if let clientInfo = context.clientInfo { onClient(clientInfo) } })
         await server.setHandler(for: ListTools.self) { _, _ in
             ListTools.Result(tools: toolbox.listedDefinitions.map(\.tool))
         }
@@ -66,14 +60,14 @@ public enum TelegramMCPServer {
         return server
     }
 
-    /// Runs over stdio until the client disconnects.
-    public static func runStdio(toolbox: TelegramToolbox) async throws {
+    /// Runs over stdio (or the descriptors given) until the client disconnects.
+    public static func runStdio(toolbox: TelegramToolbox, input: Int32 = 0, output: Int32 = 1) async throws {
         let server = await make(toolbox: toolbox) { clientInfo in
             toolbox.clientName = clientInfo.title ?? clientInfo.name
         }
         // Tool calls skip the SDK's request decoding (see `ToolCallFastPath`); everything else goes through it.
         let running = RunningCalls()
-        let transport = LineTransport(intercept: { line, transport in
+        let transport = LineTransport(input: input, output: output, intercept: { line, transport in
             guard let call = ToolCallFastPath.call(in: line) else {
                 // A call the client gave up on stops between messages and lets go of the daemon.
                 if let id = ToolCallFastPath.cancelledRequest(in: line) { running.cancel(id) }
@@ -94,7 +88,9 @@ public enum TelegramMCPServer {
             return true
         })
         try await server.start(transport: transport)
-        try await server.waitUntilFinished()
+        // A read that fails (the client died with the pipe) ends the run as a closed stdin does: nothing to report
+        // to, and the activity log still has to reach its file.
+        try? await server.waitUntilFinished()
         toolbox.activity?.flush()
     }
 }
