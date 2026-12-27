@@ -120,4 +120,4 @@ Publishing a GitHub release `vX.Y.Z` runs `.github/workflows/release.yml`: tests
 Developer ID certificate, makes and notarizes `TelegramMCP-X.Y.Z.dmg` and `TelegramMCP-X.Y.Z.mcpb`, attaches both, and
 publishes `server.json` to the MCP registry. Bump `TelegramMCPVersion.current` (and `TelegramLinkVersion.current`) and
 `CHANGELOG.md` first. Secrets: `DEVELOPER_ID_CERTIFICATE`, `DEVELOPER_ID_CERTIFICATE_PASSWORD`, `APPLE_API_KEY`,
-`APPLE_API_KEY_ID`, `APPLE_API_ISSUER` (none are set on this repository yet).
+`APPLE_API_KEY_ID`, `APPLE_API_ISSUER` (set per repository: a personal account has no organization secrets).
